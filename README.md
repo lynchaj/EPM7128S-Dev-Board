@@ -2,117 +2,221 @@
 
 ![EPM7128S Development Board](EPM7128S-Dev-Board.jpg)
 
-A 5V-compatible Complex Programmable Logic Device (CPLD) development board designed around the **Altera (Intel) MAX 7000S `EPM7128SLC84`** in an **84-pin PLCC** package. Built in **KiCad** with through-hole friendly components, this repository provides complete schematics, PCB layout files, fabrication Gerbers, reference datasheets, and sample test programs.
+An open-hardware development board for the **Altera/Intel MAX 7000S `EPM7128SLC84`** CPLD. The board provides an 84-pin PLCC socket, through-hole support circuitry, 5 V power input, exposed I/O, JTAG programming access, and complete KiCad, Gerber, BOM, schematic, and PCB design files.
+
+The repository also includes several archived Quartus test designs under [`test-programs/`](test-programs/) for basic CPLD and board verification.
 
 ---
 
 ## Table of Contents
 
-1. [Overview & Key Features](#overview--key-features)
-2. [Hardware Design & Architecture](#hardware-design--architecture)
-3. [Repository Structure](#repository-structure)
-4. [Construction & Assembly Guide](#construction--assembly-guide)
-5. [Operation & Programming](#operation--programming)
+1. [Design](#design)
+2. [Construction](#construction)
+3. [Operation](#operation)
+4. [Test Programs](#test-programs)
+5. [Repository Contents](#repository-contents)
 6. [License](#license)
 
 ---
 
-## Overview & Key Features
+## Design
 
-The **EPM7128S** is a classic 5.0V EEPROM-based CPLD from the Altera MAX 7000S family, well-suited for vintage computing, glue-logic replacement, bus interfacing, and digital logic education.
+### CPLD
 
-- **Target CPLD:** Altera `EPM7128SLC84` (128 macrocells, ~2,500 usable gates, 5.0V I/O tolerant, IEEE Std. 1149.1 JTAG In-System Programmability).
-- **Through-Hole Friendly Construction:** Uses a socketed **PLCC-84** footprint (`EPM7128S-PLCC-84.kicad_sym`), through-hole elements (`PTHelement.pretty`), DIP resistor networks, and a horizontal DC barrel power jack (`BarrelJack_Horizontal`).
-- **Complete Open-Hardware Package:** Includes native KiCad source files, FreeRouting autorouter session files, ready-to-fabricate Gerbers, printable PDF schematics/board plots, BOM exports, component datasheets, and `test-programs/`.
+- **Device:** Altera/Intel `EPM7128SLC84`, 84-pin PLCC
+- **Family:** MAX 7000S
+- **Logic capacity:** 128 macrocells / approximately 2,500 usable gates
+- **Operating voltage:** 5 V
+- **Programming interface:** IEEE 1149.1 JTAG
+- **Mounting:** 84-pin through-hole PLCC socket for easy replacement
+
+The original `EPM7128S` stores programmed logic in internal non-volatile EEPROM. A programmed design remains installed when power is removed, unless deliberately erased or reprogrammed.
+
+### Board Architecture
+
+The board combines the CPLD with provision for:
+
+- a regulated 5 V DC power input;
+- local power filtering and decoupling;
+- pull-up, pull-down, termination, or limiting networks using DIP resistor arrays;
+- I/O headers or test points for connecting switches, LEDs, logic probes, or external circuitry;
+- a JTAG programming interface; and
+- a horizontal DC barrel jack for external power.
+
+### Power
+
+Use a regulated **+5 V DC supply** that matches the barrel connector and polarity shown in [`EPM7128S-Dev-Board.schematic.pdf`](EPM7128S-Dev-Board.schematic.pdf). Before first operation, verify:
+
+- the supply voltage with a meter;
+- barrel jack polarity;
+- 5 V and ground continuity; and
+- that no short exists between the 5 V rail and ground.
+
+Do not assume that a USB-Blaster or JTAG cable supplies the board unless it is specifically configured and confirmed to do so. The board should normally be powered separately.
+
+### Schematic and PCB Sources
+
+The original design sources are KiCad project files:
+
+- [`EPM7128S-Dev-Board.kicad_sch`](EPM7128S-Dev-Board.kicad_sch) — schematic
+- [`EPM7128S-Dev-Board.kicad_pcb`](EPM7128S-Dev-Board.kicad_pcb) — PCB layout
+- [`EPM7128S-Dev-Board.kicad_pro`](EPM7128S-Dev-Board.kicad_pro) — KiCad project
+- [`EPM7128S-Dev-Board.schematic.pdf`](EPM7128S-Dev-Board.schematic.pdf) — printable schematic
+- [`EPM7128S-Dev-Board.PCB.pdf`](EPM7128S-Dev-Board.PCB.pdf) — printable board layout
+
+Additional routing and CAD artifacts include Specctra/FreeRouting files (`.dsn`, `.ses`, `.rules`) and 3D models for the horizontal barrel jack.
 
 ---
 
-## Hardware Design & Architecture
+## Construction
 
-### Core CPLD & Package
-- **Device:** `EPM7128S` in an **84-pin PLCC** package (mounted in an 84-pin through-hole PLCC socket for easy chip insertion and replacement).
-- **5V Native Operation:** Unlike modern 3.3V/1.8V FPGAs and CPLDs, the MAX 7000S series operates directly on a **5.0V DC** supply and interfaces cleanly with 5V TTL/CMOS buses (such as Z80, 6502, 68000, and retro microcomputer peripherals) without level shifters.
+### 1. Fabricate the PCB
 
-### Power & Passive Subsystems
-- **Power Input:** Horizontal DC barrel jack (`BarrelJack_Horizontal.step` / `.wrl`). Verify regulated **+5V DC** polarity and input specifications on `EPM7128S-Dev-Board.schematic.pdf` before applying power.
-- **DIP Resistor Networks:** The design incorporates standard 14-pin and 16-pin DIP resistor arrays for current limiting and pull-up/pull-down termination, documented by the included reference datasheets:
-  - **Beckman 899-3 Series** (e.g., `899-3-470` 470 Ω isolated resistor network)
-  - **Bourns 4100R Series** (molded DIP resistor networks)
-  - **Vishay/Dale MDP14** (14-pin DIP thick-film resistor network)
-  - **TT Electronics 890 Series** (DIP resistor network)
+The [`EPM7128S-Dev-Board Gerbers.zip`](EPM7128S-Dev-Board%20Gerbers.zip) archive contains the fabrication package. The uncompressed files are in [`Gerbers/`](Gerbers/). Standard two-layer 1.6 mm FR-4 construction is appropriate; confirm the exact copper weight and finish with the PCB vendor.
 
-### PCB Routing & CAD Workflow
-- **Schematic & Layout:** Authored in **KiCad** (`EPM7128S-Dev-Board.kicad_pro`, `.kicad_sch`, `.kicad_pcb`) using local symbol (`sym-lib-table`) and footprint (`fp-lib-table`, `PTHelement.pretty`) tables so the project opens cleanly without missing library dependencies.
-- **Autorouting Artifacts:** Routed with **FreeRouting** using exported Specctra DSN (`EPM7128S-Dev-Board.dsn`), design rules (`EPM7128S-Dev-Board.rules`), and session (`EPM7128S-Dev-Board.ses`) files.
+### 2. Source Components
+
+Use the following references when selecting parts:
+
+- [`EPM7128S-Dev-Board.csv`](EPM7128S-Dev-Board.csv)
+- [`EPM7128S-Dev-Board.xml`](EPM7128S-Dev-Board.xml)
+- [`bom/ibom.html`](bom/ibom.html) — interactive BOM and placement view
+- [`bom/`](bom/) — additional BOM output
+
+Obtain an `EPM7128SLC84` CPLD and an 84-pin through-hole PLCC socket. Verify speed grade, package, and markings against the schematic and the CPLD supplier's datasheet before ordering.
+
+The board uses DIP resistor networks. Confirm resistance and pin configuration in the schematic and the matching supplier datasheets:
+
+- [`Beckman 899-3-470 2322575.pdf`](Beckman%20899-3-470%202322575.pdf)
+- [`Bourns 4100R.pdf`](Bourns%204100R.pdf)
+- [`MDP14_VishaySiliconix.pdf`](MDP14_VishaySiliconix.pdf)
+- [`tt electronics_890-1210339.pdf`](tt%20electronics_890-1210339.pdf)
+
+### 3. Assemble in Stages
+
+1. Inspect the PCB and clean residue or sharp plating edges.
+2. Solder low-profile passives and DIP resistor networks first.
+3. Install the 84-pin PLCC socket. Align the socket bevel or corner marking with the silkscreen Pin 1 marking.
+4. Solder connectors, headers, switches, LEDs, and the barrel jack.
+5. Inspect every solder joint, especially under the socket and around power pins.
+6. Use a meter to confirm no short exists between `VCC` and `GND`.
+7. With the CPLD removed, apply power and verify 5 V at the CPLD VCC pins.
+8. Remove power before inserting the CPLD. Align the chamfered CPLD corner with the socket Pin 1 indicator and seat the chip gently.
+
+### 4. Initial Inspection
+
+Before connecting external loads:
+
+- confirm supply polarity;
+- verify 5 V and ground at multiple points;
+- check JTAG header orientation;
+- ensure the socket and CPLD are aligned;
+- inspect all I/O connections for accidental shorts; and
+- confirm that connected peripherals are 5 V-compatible or include suitable logic-level protection.
 
 ---
 
-## Repository Structure
+## Operation
 
-| File / Directory | Description |
+### Programming Toolchain
+
+The MAX 7000S family is legacy hardware. Modern Quartus Prime releases generally do not include support for these devices. A suitable toolchain is:
+
+- **Quartus II 13.0sp1** for MAX 7000S design entry, synthesis, fitting, and programming;
+- a compatible JTAG adapter such as an **Altera USB-Blaster**; and
+- a **separate regulated 5 V supply** for the board when required.
+
+### JTAG Connection
+
+1. Power off the board and programming adapter.
+2. Identify Pin 1 on the board JTAG header and on the ribbon cable or adapter.
+3. Connect JTAG while the board is off.
+4. Apply 5 V to the board.
+5. Start Quartus II and open the Programmer.
+6. In **Hardware Setup**, select the USB-Blaster.
+7. Use **Auto Detect** to confirm the `EPM7128S` appears in the JTAG chain.
+
+Do not connect or disconnect JTAG wiring while power is applied.
+
+### Compile and Program
+
+1. Open or create a Quartus II project for `EPM7128SLC84`.
+2. Add the VHDL or Verilog source and select the desired speed grade.
+3. Assign project pins to the schematic and board physical I/O.
+4. Compile the design and inspect fitter warnings.
+5. In the Programmer, select the generated `.pof` file.
+6. Enable **Program/Configure** and start the programming operation.
+7. Confirm the Programmer reports success before removing power or disconnecting JTAG.
+
+Quartus and individual adapter revisions vary. Follow the **Quartus II 13.0sp1** interface and USB-Blaster documentation for the exact menu names and driver setup.
+
+### Functional Check
+
+After programming:
+
+- remove no test wiring before power is stable;
+- observe LEDs or logic outputs as described by the test design;
+- verify assigned pins with a logic probe or oscilloscope; and
+- retest after a power cycle to confirm that the EEPROM-based configuration was retained.
+
+---
+
+## Test Programs
+
+The [`test-programs/`](test-programs/) directory contains Quartus project archives and a board photograph. Treat these as board-level regression or bring-up examples rather than as a polished library.
+
+| Archive | Intended use |
 | :--- | :--- |
-| `EPM7128S-Dev-Board.kicad_pro` | Main KiCad project file |
-| `EPM7128S-Dev-Board.kicad_sch` | KiCad schematic source |
-| `EPM7128S-Dev-Board.kicad_pcb` | KiCad PCB layout source |
-| `EPM7128S-Dev-Board.schematic.pdf` | Printable PDF version of the circuit schematic |
-| `EPM7128S-Dev-Board.PCB.pdf` | Printable PDF plot of the PCB layout |
-| `EPM7128S-Dev-Board.jpg` | Visual preview / render of the development board |
-| `EPM7128S-PLCC-84.kicad_sym` | Custom KiCad schematic symbol for the PLCC-84 EPM7128S |
-| `PTHelement.pretty/` | Custom KiCad through-hole PCB footprint library |
-| `sym-lib-table` & `fp-lib-table` | Project-local KiCad symbol and footprint lookup tables |
-| `BarrelJack_Horizontal.step` / `.wrl` | 3D CAD models for the horizontal DC power barrel jack |
-| `EPM7128S-Dev-Board.dsn` / `.ses` / `.rules` | Specctra / FreeRouting autorouter input, rules, and routed session files |
-| `Gerbers/` | Raw Gerber fabrication and drill files |
-| `EPM7128S-Dev-Board Gerbers.zip` | Ready-to-upload Gerber archive for PCB manufacturers |
-| `bom/` & `EPM7128S-Dev-Board.csv` / `.xml` | Bill of Materials exports for component sourcing |
-| `test-programs/` | Example HDL/CPLD test designs for verifying board operation |
-| `*.pdf` (Beckman, Bourns, Vishay, TT) | Reference datasheets for the DIP resistor networks used on the board |
+| [`CPLD_1.zip`](test-programs/CPLD_1.zip) | Saved CPLD test project archive |
+| [`CPLD_Test.zip`](test-programs/CPLD_Test.zip) | General CPLD test project archive |
+| [`First.zip`](test-programs/First.zip) | Initial CPLD bring-up project, useful as the earliest board exercise |
+| [`NAND1_dir.zip`](test-programs/NAND1_dir.zip) | NAND-oriented logic test project |
+| [`Andrew's EPM7128S dev board.jpg`](test-programs/Andrew's%20EPM7128S%20dev%20board.jpg) | Photograph associated with board test work |
+
+### Using a Test Archive
+
+1. Install and configure Quartus II 13.0sp1.
+2. Extract one archive into a working directory outside the repository if project paths should not be modified.
+3. Open the extracted `.qpf` Quartus project file if present.
+4. Select `EPM7128SLC84` and the appropriate speed grade.
+5. Review device and pin assignments against [`EPM7128S-Dev-Board.schematic.pdf`](EPM7128S-Dev-Board.schematic.pdf). Test archives may contain an earlier pin assignment or a specific prototype wiring arrangement.
+6. Compile the project and resolve any warnings or missing source files.
+7. Program the board using JTAG and verify the behavior described by the source or board wiring.
+
+### Recommended Bring-Up Sequence
+
+1. **Power and continuity:** inspect and power the empty board before installing the CPLD.
+2. **First test:** use `First.zip` as an initial Quartus design or as a reference for project setup.
+3. **Logic test:** use `CPLD_1.zip` or `CPLD_Test.zip` to exercise programmed logic and physical I/O.
+4. **Gate test:** use `NAND1_dir.zip` to exercise a minimal logic function, if the project assignment matches available board I/O.
+5. **Retention test:** cycle power and confirm the configuration remains programmed.
+6. **Repeatability test:** recompile or reprogram to confirm JTAG, pin assignments, and the board chain are stable.
+
+Before using an external LED or switch, check the test project's pin assignment and resistor network configuration. Connect only approved logic levels and add current limiting where the design does not already provide it.
+
+---
+
+## Repository Contents
+
+| File or directory | Purpose |
+| :--- | :--- |
+| `EPM7128S-Dev-Board.kicad_pro`, `.kicad_sch`, `.kicad_pcb` | Native KiCad design files |
+| `EPM7128S-Dev-Board.schematic.pdf` | Printable schematic |
+| `EPM7128S-Dev-Board.PCB.pdf` | Printable PCB plot |
+| `EPM7128S-Dev-Board.jpg` | Board preview image |
+| `EPM7128S-PLCC-84.kicad_sym` | Custom PLCC-84 symbol |
+| `PTHelement.pretty/` | Custom through-hole footprint library |
+| `sym-lib-table`, `fp-lib-table` | KiCad library lookup tables |
+| `EPM7128S-Dev-Board.dsn`, `.ses`, `.rules` | FreeRouting/Specctra routing artifacts |
+| `BarrelJack_Horizontal.step`, `.wrl` | Horizontal barrel jack 3D models |
+| `Gerbers/`, `EPM7128S-Dev-Board Gerbers.zip` | PCB fabrication outputs |
+| `bom/`, `EPM7128S-Dev-Board.csv`, `.xml` | Bill of Materials |
+| `test-programs/` | Quartus test project archives and photo |
+| `*.pdf` | Resistor network datasheets |
 | `LICENSE` | BSD 3-Clause License |
-
----
-
-## Construction & Assembly Guide
-
-### 1. PCB Fabrication
-1. Download [`EPM7128S-Dev-Board Gerbers.zip`](EPM7128S-Dev-Board%20Gerbers.zip) directly from the repository root (or inspect the individual layers in `Gerbers/`).
-2. Upload the `.zip` archive to your preferred PCB fabrication house (e.g., JLCPCB, PCBWay, OSH Park). Standard 2-layer FR-4 specifications (1.6 mm thickness, 1 oz copper) are suitable.
-
-### 2. Component Sourcing
-1. Review **`EPM7128S-Dev-Board.csv`** and the **`bom/`** directory for the complete parts list, reference designators, and quantities.
-2. Source an **Altera `EPM7128SLC84`** CPLD (common speed grades `-15`, `-10`, or `-7`) along with an **84-pin through-hole PLCC socket**.
-3. Match resistor array pin counts and resistance values against **`EPM7128S-Dev-Board.schematic.pdf`** and the included Beckman, Bourns, Vishay, or TT Electronics datasheets.
-
-### 3. Soldering & Inspection Order
-1. **Low-Profile Passives First:** Solder resistors, DIP resistor networks, and ceramic decoupling capacitors.
-2. **IC Sockets:** Install the **84-pin PLCC socket** and any DIP IC sockets. Align the beveled corner (Pin 1 indicator) of the PLCC socket with the silkscreen outline on the PCB before soldering.
-3. **Connectors & Headers:** Solder the JTAG programming header, pin headers, switches/LEDs (if fitted), and the horizontal DC barrel jack.
-4. **Pre-Power Check:** Before inserting the `EPM7128S` into the socket:
-   - Inspect all solder joints for bridges or cold joints.
-   - Verify continuity and confirm there is no short circuit between `+5V` and `GND`.
-   - Apply power to the empty board and confirm `+5.0V` reaches the CPLD `VCC` pins with proper ground continuity.
-5. **Install the CPLD:** Power off the board and press the `EPM7128SLC84` firmly into the PLCC-84 socket, aligning the chamfered corner of the chip with the socket's Pin 1 bevel.
-
----
-
-## Operation & Programming
-
-### Toolchain Requirements
-Because the **MAX 7000S** family is a legacy 5V Altera architecture, modern Intel Quartus Prime versions do not support it. Use:
-- **Altera Quartus II Web Edition v13.0sp1** (the final release supporting MAX 7000S devices).
-- **USB-Blaster** (or compatible 5V-tolerant JTAG programmer) connected to the board's 10-pin JTAG header.
-
-### Programming Workflow
-1. **Power the Board:** Connect a regulated **+5V DC** supply to the barrel jack (the USB-Blaster senses target `VCC` and does not power the board).
-2. **Connect JTAG:** Attach the 10-pin ribbon cable from the USB-Blaster to the board's JTAG header, observing Pin 1 orientation.
-3. **Load a Test Design:** Open a project from the **`test-programs/`** directory in Quartus II 13.0sp1 (or create a new project targeting `EPM7128SLC84-15`).
-4. **Compile & Flash:**
-   - Assign pin numbers matching the board layout shown in **`EPM7128S-Dev-Board.schematic.pdf`**.
-   - Compile the design to generate a Programmer Object File (`.pof`).
-   - Open **Tools → Programmer**, select **USB-Blaster** under *Hardware Setup*, click **Auto Detect** to confirm `EPM7128S` appears in the JTAG chain, check **Program/Configure**, and click **Start**.
-5. **Verify Operation:** Because the `EPM7128S` stores its configuration in internal non-volatile EEPROM, your programmed logic executes immediately and persists across power cycles.
 
 ---
 
 ## License
 
-This project is open-source hardware released under the **BSD 3-Clause License**. See the [`LICENSE`](LICENSE) file for full terms.
+This project is open-source hardware under the **BSD 3-Clause License**. See [`LICENSE`](LICENSE) for the full terms.
